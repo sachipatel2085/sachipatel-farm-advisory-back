@@ -54,12 +54,16 @@ export const createCrop = async (req, res) => {
     const slugText = variety ? `${cropName} ${variety}` : cropName;
     const slug = await generateUniqueSlug(Crop, slugText);
 
+    const normalizedSeasonRaw = (season || "").trim().toLowerCase();
+    const normalizedSeason =
+      normalizedSeasonRaw === "zaid" ? "summer" : normalizedSeasonRaw;
+
     const cropData = {
       farm: farm._id,
       cropName,
       slug,
       variety,
-      season,
+      season: normalizedSeason,
       sowingDate,
       expectedDurationDays: expectedDurationDays ?? duration,
       expectedYield,
