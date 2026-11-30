@@ -32,16 +32,19 @@ export const createCrop = async (req, res) => {
   try {
     const {
       farmId,
+      farm: farmBody,
       fieldId,
       cropName,
       variety,
       season,
       sowingDate,
       expectedDurationDays,
+      duration,
       expectedYield,
     } = req.body;
 
-    const farm = await Farm.findOne(buildIdOrSlugQuery(farmId));
+    const targetFarmId = farmId || farmBody;
+    const farm = await Farm.findOne(buildIdOrSlugQuery(targetFarmId));
     if (!farm) return res.status(404).json({ message: "Farm not found" });
 
     if (farm.user.toString() !== req.user._id.toString()) {
@@ -58,7 +61,7 @@ export const createCrop = async (req, res) => {
       variety,
       season,
       sowingDate,
-      expectedDurationDays,
+      expectedDurationDays: expectedDurationDays ?? duration,
       expectedYield,
     };
 
