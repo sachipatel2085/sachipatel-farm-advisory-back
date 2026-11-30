@@ -427,6 +427,8 @@ export const updateTransaction = async (req, res) => {
       const newQty = Number(req.body.quantity || 0);
       crop.actualYield = Math.max(0, (crop.actualYield || 0) - oldQty + newQty);
       txn.quantity = newQty;
+    } else if (req.body.quantity !== undefined) {
+      txn.quantity = Number(req.body.quantity || 0);
     }
 
     if (req.body.title) txn.title = newTitle;
