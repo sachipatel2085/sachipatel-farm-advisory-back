@@ -33,6 +33,142 @@ export const getFinanceSummary = async (req, res) => {
   }
 };
 
+/* ===== CROP-WISE & FARM-WISE ANALYTICS WITH PERIOD FILTERS ===== */
+export const getFinanceAnalytics = async (req, res) => {
+  try {
+    const { period = "all", farmId = "" } = req.query;
+    const nowYear = new Date().getFullYear();
+
+    const farmQuery = { user: req.user._id };
+    if (farmId) {
+      farmQuery._id = farmId;
+    }
+    const farms = await Farm.find(farmQuery).lean();
+    const farmMap = new Map(farms.map((f) => [f._id.toString(), f]));
+    const farmIds = farms.map((f) => f._id);
+
+    const cropQuery = { farm: { $in: farmIds } };
+    if (period === "active") {
+      cropQuery.status = "active";
+    }
+    const crops = await Crop.find(cropQuery).lean();
+
+    const matchesPeriod = (dateVal) => {
+      if (period === "all" || period === "active") return true;
+      const d = dateVal ? new Date(dateVal) : null;
+      if (!d || isNaN(d.getTime())) return false;
+      const yr = d.getFullYear();
+      if (period === "current_year") return yr === nowYear;
+      if (period === "past_year") return yr === nowYear - 1;
+      return true;
+    };
+
+    let overallIncome = 0;
+    let overallExpense = 0;
+    let overallCount = 0;
+
+    const farmTotals = new Map();
+    farms.forEach((f) => {
+      farmTotals.set(f._id.toString(), {
+        farmId: f._id,
+        farmName: f.farmName,
+        district: f.location?.district || "",
+        totalIncome: 0,
+        totalExpense: 0,
+        netProfit: 0,
+        cropCount: 0,
+      });
+    });
+
+    const byCrop = [];
+    const allTransactions = [];
+
+    crops.forEach((crop) => {
+      const fIdStr = crop.farm?.toString();
+      const farmDoc = farmMap.get(fIdStr);
+      const farmName = farmDoc?.farmName || "Farm";
+
+      let cropIncome = 0;
+      let cropExpense = 0;
+      const filteredTxns = [];
+
+      (crop.transactions || []).forEach((t) => {
+        const refDate = t.date || crop.sowingDate || crop.createdAt;
+        if (!matchesPeriod(refDate)) return;
+
+        const amt = Number(t.amount || 0);
+        if (t.type === "income") cropIncome += amt;
+        else cropExpense += amt;
+
+        const entry = {
+          _id: t._id,
+          cropId: crop._id,
+          cropName: crop.cropName,
+          farmId: crop.farm,
+          farmName,
+          title: t.title || (t.type === "income" ? "Crop Income" : "Crop Expense"),
+          type: t.type,
+          amount: amt,
+          quantity: t.quantity || 0,
+          price: t.price || 0,
+          category: t.category || "other",
+          note: t.note || "",
+          date: refDate,
+        };
+        filteredTxns.push(entry);
+        allTransactions.push(entry);
+      });
+
+      overallIncome += cropIncome;
+      overallExpense += cropExpense;
+      overallCount += filteredTxns.length;
+
+      if (farmTotals.has(fIdStr)) {
+        const ft = farmTotals.get(fIdStr);
+        ft.totalIncome += cropIncome;
+        ft.totalExpense += cropExpense;
+        ft.netProfit = ft.totalIncome - ft.totalExpense;
+        ft.cropCount += 1;
+      }
+
+      byCrop.push({
+        cropId: crop._id,
+        cropName: crop.cropName,
+        variety: crop.variety || "",
+        season: crop.season,
+        status: crop.status,
+        sowingDate: crop.sowingDate,
+        farmId: crop.farm,
+        farmName,
+        totalIncome: cropIncome,
+        totalExpense: cropExpense,
+        netProfit: cropIncome - cropExpense,
+        transactionCount: filteredTxns.length,
+      });
+    });
+
+    allTransactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    res.json({
+      period,
+      currentYear: nowYear,
+      pastYear: nowYear - 1,
+      overall: {
+        totalIncome: overallIncome,
+        totalExpense: overallExpense,
+        netProfit: overallIncome - overallExpense,
+        transactionCount: overallCount,
+      },
+      byFarm: Array.from(farmTotals.values()),
+      byCrop,
+      recentTransactions: allTransactions.slice(0, 50),
+    });
+  } catch (err) {
+    console.error("getFinanceAnalytics error:", err);
+    res.status(500).json({ message: err.message });
+  }
+};
+
 /* ===== SHOP SUMMARY ===== */
 export const getShopSummary = async (req, res) => {
   try {

@@ -1,6 +1,7 @@
 import express from "express";
 import {
   getFinanceSummary,
+  getFinanceAnalytics,
   getShopSummary,
   createShop,
   addCredit,
@@ -17,6 +18,7 @@ import { protect } from "../middleware/authMiddleware.js";
 const router = express.Router();
 
 router.get("/summary", protect, getFinanceSummary);
+router.get("/analytics", protect, getFinanceAnalytics);
 router.get("/shops", protect, getShopSummary);
 router.get("/transactions", protect, getAllTransactions);
 router.get("/shop/:id", protect, getShopLedger);
