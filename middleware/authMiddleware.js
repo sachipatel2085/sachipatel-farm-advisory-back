@@ -67,7 +67,28 @@ export const requireAdmin = (req, res, next) => {
 
   if (req.user.role !== "admin" && req.user.role !== "moderator") {
     return res.status(403).json({
-      message: "Access forbidden: Administrator or Moderator privileges required",
+      message: "Access forbidden: Administrator privileges required",
+    });
+  }
+
+  next();
+};
+
+export const requireAgronomistOrAdmin = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json({ message: "Not authorized. Please login." });
+  }
+
+  const isAdmin = req.user.role === "admin" || req.user.role === "moderator";
+  const isApprovedAgronomist =
+    req.user.role === "agronomist" && req.user.agronomistStatus === "approved";
+
+  if (!isAdmin && !isApprovedAgronomist) {
+    return res.status(403).json({
+      message:
+        req.user.role === "agronomist"
+          ? "Your Agronomist account is pending admin approval."
+          : "Access forbidden: Approved Agronomist or Admin privileges required.",
     });
   }
 

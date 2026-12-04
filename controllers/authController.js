@@ -12,7 +12,7 @@ const generateToken = (userId) => {
 
 export const registerUser = async (req, res) => {
   try {
-    const { name, phone, password, language, location } = req.body;
+    const { name, phone, password, language, location, role, agronomistProfile } = req.body;
 
     if (!name || !phone || !password) {
       return res.status(400).json({
@@ -28,12 +28,19 @@ export const registerUser = async (req, res) => {
       });
     }
 
+    const requestedRole = role === "agronomist" ? "agronomist" : "farmer";
+    const agronomistStatus = requestedRole === "agronomist" ? "pending" : "none";
+
     const user = await User.create({
       name,
       phone,
       password,
       language,
       location,
+      role: requestedRole,
+      agronomistStatus,
+      agronomistProfile:
+        requestedRole === "agronomist" && agronomistProfile ? agronomistProfile : undefined,
     });
 
     res.status(201).json({
@@ -41,6 +48,7 @@ export const registerUser = async (req, res) => {
       name: user.name,
       phone: user.phone,
       role: user.role,
+      agronomistStatus: user.agronomistStatus,
       token: generateToken(user._id),
     });
   } catch (error) {
@@ -75,6 +83,7 @@ export const loginUser = async (req, res) => {
       name: user.name,
       phone: user.phone,
       role: user.role,
+      agronomistStatus: user.agronomistStatus || "none",
       token: generateToken(user._id),
     });
   } catch (error) {
@@ -164,6 +173,7 @@ export const googleLogin = async (req, res) => {
       email: user.email,
       phone: user.phone || null,
       role: user.role,
+      agronomistStatus: user.agronomistStatus || "none",
       profileImage: user.profileImage,
 
       token,
@@ -391,5 +401,35 @@ export const updatePushToken = async (req, res) => {
   } catch (error) {
     console.error("Push token update error:", error);
     res.status(500).json({ message: "Failed to update push token" });
+  }
+};
+
+export const applyAgronomist = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+    if (user.role === "admin") {
+      return res.status(400).json({ message: "Admins already have full access." });
+    }
+
+    const { qualification, specialization, experienceYears } = req.body;
+    user.role = "agronomist";
+    user.agronomistStatus = "pending";
+    user.agronomistProfile = {
+      qualification: qualification || user.agronomistProfile?.qualification || "",
+      specialization: specialization || user.agronomistProfile?.specialization || "",
+      experienceYears: Number(experienceYears) || user.agronomistProfile?.experienceYears || 0,
+    };
+
+    await user.save();
+    res.json({
+      message: "Agronomist application submitted for admin approval.",
+      user: formatSafeUser(user),
+    });
+  } catch (error) {
+    console.error("applyAgronomist error:", error);
+    res.status(500).json({ message: "Internal server error" });
   }
 };

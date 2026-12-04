@@ -8,6 +8,7 @@ import {
   uploadProfileAvatar,
   changePassword,
   updatePushToken,
+  applyAgronomist,
 } from "../controllers/authController.js";
 import { authLimiter } from "../middleware/rateLimitMiddleware.js";
 import { validate } from "../middleware/validateMiddleware.js";
@@ -37,5 +38,7 @@ router.post("/profile/avatar", protect, upload.single("avatar"), uploadProfileAv
 router.put("/password", protect, authLimiter, validate(changePasswordSchema), changePassword);
 
 router.put("/push-token", protect, updatePushToken);
+
+router.post("/apply-agronomist", protect, applyAgronomist);
 
 export default router;

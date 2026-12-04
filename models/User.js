@@ -88,8 +88,20 @@ const userSchema = new mongoose.Schema(
 
     role: {
       type: String,
-      enum: ["farmer", "expert", "admin", "moderator"],
+      enum: ["farmer", "agronomist", "admin", "expert", "moderator"],
       default: "farmer",
+    },
+
+    agronomistStatus: {
+      type: String,
+      enum: ["none", "pending", "approved", "rejected"],
+      default: "none",
+    },
+
+    agronomistProfile: {
+      qualification: { type: String, trim: true, maxlength: 150, default: "" },
+      specialization: { type: String, trim: true, maxlength: 150, default: "" },
+      experienceYears: { type: Number, default: 0 },
     },
   },
   {

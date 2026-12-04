@@ -19,6 +19,16 @@ export const registerSchema = z.object({
 
   language: z.enum(["gujarati", "hindi", "english"]).optional(),
 
+  role: z.enum(["farmer", "agronomist"]).optional(),
+
+  agronomistProfile: z
+    .object({
+      qualification: z.string().trim().max(150).optional(),
+      specialization: z.string().trim().max(150).optional(),
+      experienceYears: z.coerce.number().min(0).max(80).optional(),
+    })
+    .optional(),
+
   location: z
     .object({
       village: z.string().trim().max(100).optional(),

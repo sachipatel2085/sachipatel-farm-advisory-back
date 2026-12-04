@@ -185,6 +185,14 @@ export const getAdminOverview = async (req, res) => {
         totalAdvisories: totalAdvisories + cropDecisionRulesCount,
         totalGeneralTasks,
         totalDiseaseAdvisories,
+        pendingAgronomists: await User.countDocuments({
+          role: "agronomist",
+          agronomistStatus: "pending",
+        }),
+        approvedAgronomists: await User.countDocuments({
+          role: "agronomist",
+          agronomistStatus: "approved",
+        }),
       },
       monthlyTrends,
       seasonDistribution,
@@ -279,7 +287,7 @@ export const updateUserRole = async (req, res) => {
     const { id } = req.params;
     const { role } = req.body;
 
-    const validRoles = ["farmer", "expert", "moderator", "admin"];
+    const validRoles = ["farmer", "agronomist", "expert", "moderator", "admin"];
     if (!validRoles.includes(role)) {
       return res.status(400).json({ message: "Invalid role specified" });
     }
@@ -300,6 +308,11 @@ export const updateUserRole = async (req, res) => {
     }
 
     targetUser.role = role;
+    if (role === "agronomist") {
+      targetUser.agronomistStatus = "approved";
+    } else if (role === "farmer") {
+      targetUser.agronomistStatus = "none";
+    }
     await targetUser.save();
 
     res.json({
@@ -308,10 +321,47 @@ export const updateUserRole = async (req, res) => {
         _id: targetUser._id,
         name: targetUser.name,
         role: targetUser.role,
+        agronomistStatus: targetUser.agronomistStatus,
       },
     });
   } catch (error) {
     console.error("Update role error:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/**
+ * PATCH /api/admin/users/:id/approve-agronomist
+ * Approve or reject an Agronomist application
+ */
+export const approveAgronomist = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body; // "approved" | "rejected"
+    if (!["approved", "rejected"].includes(status)) {
+      return res.status(400).json({ message: "Status must be 'approved' or 'rejected'" });
+    }
+
+    const targetUser = await User.findById(id);
+    if (!targetUser) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    targetUser.role = "agronomist";
+    targetUser.agronomistStatus = status;
+    await targetUser.save();
+
+    res.json({
+      message: `Agronomist ${targetUser.name} has been ${status}.`,
+      user: {
+        _id: targetUser._id,
+        name: targetUser.name,
+        role: targetUser.role,
+        agronomistStatus: targetUser.agronomistStatus,
+      },
+    });
+  } catch (error) {
+    console.error("Approve agronomist error:", error);
     res.status(500).json({ message: error.message });
   }
 };
