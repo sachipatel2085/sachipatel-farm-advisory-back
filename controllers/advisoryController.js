@@ -29,12 +29,9 @@ const getGrowthStageInfo = (ageDays, durationDays = 120) => {
   return { stage: "harvest", label: "Maturity & Harvest Preparation", percent: Math.min(100, Math.round(percent)) };
 };
 
-/* Auto-seed default rules if database is empty */
+/* Auto-seed default rules (inserts any missing rules without duplicating) */
 export const seedDefaultAdvisoryRules = async () => {
   try {
-    const count = await AdvisoryRule.countDocuments();
-    if (count > 0) return;
-
     const defaultRules = [
       // Tomato rules
       {
@@ -67,6 +64,14 @@ export const seedDefaultAdvisoryRules = async () => {
         maxDay: 130,
         message: "Harvest tomatoes at breaker/pink stage for distant markets. Withhold irrigation 3 days before picking.",
         priority: "green",
+        category: "harvest",
+      },
+      {
+        cropName: "Tomato",
+        minDay: 131,
+        maxDay: 180,
+        message: "Extended harvest & late-blight watch: Pick ripe fruits every 3-4 days, remove senescent lower leaves, and apply Copper Oxychloride (2.5g/L) if spots appear.",
+        priority: "yellow",
         category: "harvest",
       },
 
@@ -131,6 +136,82 @@ export const seedDefaultAdvisoryRules = async () => {
         priority: "red",
         category: "disease",
       },
+      {
+        cropName: "Potato",
+        minDay: 76,
+        maxDay: 115,
+        message: "Maturity & skin curing: Cut haulms 10-12 days before digging and stop irrigation to harden tuber skin.",
+        priority: "green",
+        category: "harvest",
+      },
+
+      // Watermelon rules
+      {
+        cropName: "Watermelon",
+        minDay: 0,
+        maxDay: 20,
+        message: "Seedling & vine emergence: Keep raised beds moist without waterlogging. Watch for red pumpkin beetle and damping-off.",
+        priority: "green",
+        category: "irrigation",
+      },
+      {
+        cropName: "Watermelon",
+        minDay: 21,
+        maxDay: 45,
+        message: "Vine elongation & flowering: Top-dress Nitrogen & Calcium Nitrate via drip; avoid spraying harsh insecticides during morning bee pollination.",
+        priority: "yellow",
+        category: "flowering",
+      },
+      {
+        cropName: "Watermelon",
+        minDay: 46,
+        maxDay: 70,
+        message: "Fruit setting & sizing: Hang fruit fly cue-lure traps (6/acre) and apply 0:0:50 Potash + Boron for sweetness and uniform fruit weight.",
+        priority: "red",
+        category: "pest",
+      },
+      {
+        cropName: "Watermelon",
+        minDay: 71,
+        maxDay: 110,
+        message: "Ripening & harvest: Reduce irrigation 5-7 days before picking to boost Brix sweetness. Harvest when tendril near fruit dries and ground spot turns creamy yellow.",
+        priority: "green",
+        category: "harvest",
+      },
+
+      // Chana (Chickpea) rules
+      {
+        cropName: "Chana",
+        minDay: 0,
+        maxDay: 25,
+        message: "Establishment stage: Ensure well-drained soil to prevent Fusarium wilt; avoid excess irrigation in early weeks.",
+        priority: "green",
+        category: "irrigation",
+      },
+      {
+        cropName: "Chana",
+        minDay: 26,
+        maxDay: 45,
+        message: "Pre-flowering & branching: Perform nipping (tip pinching) at 30-35 days to encourage lateral branches, and give light pre-flowering irrigation if soil is dry.",
+        priority: "yellow",
+        category: "nutrition",
+      },
+      {
+        cropName: "Chana",
+        minDay: 46,
+        maxDay: 85,
+        message: "Pod formation alert: Scout for gram pod borer (Helicoverpa). Install pheromone traps and spray Emamectin Benzoate 5% SG @ 0.4g/L if larvae exceed threshold.",
+        priority: "red",
+        category: "pest",
+      },
+      {
+        cropName: "Chana",
+        minDay: 86,
+        maxDay: 125,
+        message: "Pod maturity & harvest: Harvest when 80% of pods turn straw-brown and seeds rattle inside. Dry plants for 3-4 days before threshing.",
+        priority: "green",
+        category: "harvest",
+      },
 
       // Rice rules
       {
@@ -151,8 +232,18 @@ export const seedDefaultAdvisoryRules = async () => {
       },
     ];
 
-    await AdvisoryRule.insertMany(defaultRules);
-    console.log("Seeded initial standard agricultural advisory rules.");
+    const existing = await AdvisoryRule.find({}, "cropName minDay maxDay").lean();
+    const existingKeys = new Set(
+      existing.map((r) => `${r.cropName.toLowerCase()}|${r.minDay}|${r.maxDay}`)
+    );
+    const missing = defaultRules.filter(
+      (r) => !existingKeys.has(`${r.cropName.toLowerCase()}|${r.minDay}|${r.maxDay}`)
+    );
+
+    if (missing.length > 0) {
+      await AdvisoryRule.insertMany(missing);
+      console.log(`Seeded ${missing.length} agricultural advisory rules.`);
+    }
   } catch (err) {
     console.warn("Advisory rules auto-seed error:", err.message);
   }

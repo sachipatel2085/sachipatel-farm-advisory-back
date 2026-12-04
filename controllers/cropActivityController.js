@@ -1142,16 +1142,171 @@ const getCropSpecificAgronomicTemplate = (cropName, duration) => {
     ];
   }
 
+  // 8. WATERMELON SCHEDULE
+  if (name.includes("watermelon") || name.includes("tarbuj")) {
+    return [
+      {
+        dayOffset: 1,
+        title: "Raised Bed Basal Nutrition & Seed Treatment",
+        activityType: "fertilizer",
+        priority: "high",
+        growthStage: "Sowing & Germination",
+        dosage: "DAP @ 50 kg/acre + MOP @ 30 kg/acre + Trichoderma-enriched FYM",
+        stageWarning: "Treat seeds with Carbendazim @ 2g/kg to prevent seedling damping-off.",
+        notes: "Sow 2 seeds per hill on plastic-mulched drip beds at 2m x 0.6m spacing.",
+        cost: 1800,
+      },
+      {
+        dayOffset: 15,
+        title: "Red Pumpkin Beetle & Thrips Preventive Spray",
+        activityType: "spray",
+        priority: "medium",
+        growthStage: "Seedling Stage",
+        dosage: "Neem Oil 1500 ppm @ 3ml/L or Imidacloprid 17.8% SL @ 0.4ml/L",
+        targetPests: ["Red Pumpkin Beetle", "Thrips", "Aphids"],
+        notes: "Protect tender cotyledons and first true leaves.",
+        cost: 550,
+      },
+      {
+        dayOffset: 28,
+        title: "Vine Elongation Drip Fertigation (19:19:19)",
+        activityType: "fertilizer",
+        priority: "high",
+        growthStage: "Vine Elongation",
+        dosage: "Water-soluble 19:19:19 @ 5 kg/acre via drip",
+        notes: "Train main vines along the raised bed and clear inter-row weeds.",
+        cost: 900,
+      },
+      {
+        dayOffset: 42,
+        title: "Flowering & Pollination Care (Calcium + Boron)",
+        activityType: "spray",
+        priority: "high",
+        growthStage: "Flowering",
+        dosage: "Calcium Nitrate + Boron @ 2g/L foliar spray",
+        stageWarning: "⚠️ Bee Safety: Never spray insecticides during 7 AM - 11 AM when honeybees pollinate female flowers.",
+        notes: "Ensure uniform drip moisture to prevent flower abortion.",
+        cost: 700,
+      },
+      {
+        dayOffset: 55,
+        title: "Fruit Fly Traps & Downy Mildew Protection",
+        activityType: "spray",
+        priority: "high",
+        growthStage: "Fruit Setting",
+        dosage: "Cue-lure fruit fly traps @ 6/acre + Azoxystrobin + Difenoconazole @ 1ml/L",
+        targetPests: ["Melon Fruit Fly", "Downy Mildew", "Powdery Mildew"],
+        notes: "Place straw pad under developing fruits to prevent soil rot.",
+        cost: 1100,
+      },
+      {
+        dayOffset: 70,
+        title: "Fruit Sizing & Sweetness Booster (0:0:50 Potash)",
+        activityType: "fertilizer",
+        priority: "high",
+        growthStage: "Fruit Bulking",
+        dosage: "Potassium Sulphate 0:0:50 @ 6 kg/acre via drip",
+        notes: "Boosts sugar (Brix) content and deep red flesh color.",
+        cost: 950,
+      },
+      {
+        dayOffset: 85,
+        title: "Watermelon Maturity Check & Harvesting",
+        activityType: "harvest",
+        priority: "high",
+        growthStage: "Harvest",
+        stageWarning: "Stop irrigation 5 days prior to picking for peak sweetness and crack-free transport.",
+        notes: "Harvest when fruit tendril dries, ground spot turns creamy yellow, and tapping sounds dull.",
+        cost: 1600,
+      },
+    ];
+  }
+
+  // 9. CHANA (CHICKPEA) SCHEDULE
+  if (name.includes("chana") || name.includes("chickpea") || name.includes("gram")) {
+    return [
+      {
+        dayOffset: 1,
+        title: "Basal DAP + Sulphur & Rhizobium Seed Inoculation",
+        activityType: "fertilizer",
+        priority: "high",
+        growthStage: "Sowing & Emergence",
+        dosage: "DAP @ 40 kg/acre + Sulphur @ 8 kg/acre + Rhizobium/PSB seed culture",
+        stageWarning: "Treat seeds with Trichoderma @ 5g/kg before Rhizobium to protect against Fusarium wilt.",
+        notes: "Sow in conserved soil moisture at 30cm x 10cm spacing.",
+        cost: 1400,
+      },
+      {
+        dayOffset: 20,
+        title: "Hand Weeding & Wilt / Cutworm Scouting",
+        activityType: "weeding",
+        priority: "medium",
+        growthStage: "Vegetative",
+        targetPests: ["Cutworm", "Fusarium Wilt"],
+        notes: "Keep field weed-free during the first 30 days.",
+        cost: 650,
+      },
+      {
+        dayOffset: 35,
+        title: "Nipping (Tip Pinching) & Pre-Flowering Irrigation",
+        activityType: "irrigation",
+        priority: "high",
+        growthStage: "Branching",
+        stageWarning: "Pinching terminal buds at 30-35 days promotes 2x more side branches and pod-bearing shoots.",
+        notes: "Give one light irrigation if winter rain has not occurred; avoid waterlogging.",
+        cost: 700,
+      },
+      {
+        dayOffset: 50,
+        title: "Flowering Nutrition & Pheromone Trap Setup",
+        activityType: "scouting",
+        priority: "medium",
+        growthStage: "Flowering",
+        dosage: "0:52:34 @ 5g/L foliar spray + 5 Helicoverpa traps/acre",
+        targetPests: ["Gram Pod Borer (Helicoverpa)"],
+        notes: "Monitor trap catches daily for early pod borer moth activity.",
+        cost: 600,
+      },
+      {
+        dayOffset: 68,
+        title: "Pod Borer (Helicoverpa) Control Spray",
+        activityType: "spray",
+        priority: "high",
+        growthStage: "Pod Formation",
+        dosage: "Emamectin Benzoate 5% SG @ 0.4g/L or Chlorantraniliprole 18.5% SC @ 0.3ml/L",
+        stageWarning: "⚠️ Critical Pest Stage: Even 1-2 pod borer larvae per meter row can cut grain yield by 25-40%.",
+        targetPests: ["Gram Pod Borer", "Semilooper"],
+        notes: "Spray in late afternoon targeting flowers and young pods.",
+        cost: 950,
+      },
+      {
+        dayOffset: 85,
+        title: "Pod Filling Irrigation & Ascochyta Blight Check",
+        activityType: "irrigation",
+        priority: "medium",
+        growthStage: "Pod Filling",
+        notes: "Light irrigation at pod filling ensures bold grain size.",
+        cost: 500,
+      },
+      {
+        dayOffset: 110,
+        title: "Chana Harvesting, Drying & Threshing",
+        activityType: "harvest",
+        priority: "high",
+        growthStage: "Harvest",
+        notes: "Harvest when leaves turn yellow-brown and 80% of pods are dry. Thresh after 3-4 days of sun drying.",
+        cost: 1500,
+      },
+    ];
+  }
+
   // No template for unconfigured crop
   return [];
 };
 
-/* Auto-seed default general crop tasks into the database if empty */
+/* Auto-seed default general crop tasks into the database (adds any missing crops) */
 export const seedDefaultGeneralCropTasks = async () => {
   try {
-    const count = await GeneralCropTask.countDocuments();
-    if (count > 0) return;
-
     const cropsToSeed = [
       { name: "Tomato", duration: 120 },
       { name: "Wheat", duration: 130 },
@@ -1160,10 +1315,17 @@ export const seedDefaultGeneralCropTasks = async () => {
       { name: "Chilli", duration: 120 },
       { name: "Rice", duration: 120 },
       { name: "Mustard", duration: 110 },
+      { name: "Watermelon", duration: 90 },
+      { name: "Chana", duration: 110 },
     ];
+
+    const existingCropNames = new Set(
+      (await GeneralCropTask.distinct("cropName")).map((n) => n.toLowerCase())
+    );
 
     const tasksToInsert = [];
     for (const c of cropsToSeed) {
+      if (existingCropNames.has(c.name.toLowerCase())) continue;
       const template = getCropSpecificAgronomicTemplate(c.name, c.duration);
       for (const t of template) {
         tasksToInsert.push({
@@ -1185,9 +1347,7 @@ export const seedDefaultGeneralCropTasks = async () => {
 
     if (tasksToInsert.length > 0) {
       await GeneralCropTask.insertMany(tasksToInsert);
-      console.log(
-        `Seeded ${tasksToInsert.length} standard general crop tasks for Tomato, Wheat, Cotton, Potato, Chilli, Rice, and Mustard.`
-      );
+      console.log(`Seeded ${tasksToInsert.length} standard general crop tasks.`);
     }
   } catch (err) {
     console.warn("General crop tasks auto-seed error:", err.message);
