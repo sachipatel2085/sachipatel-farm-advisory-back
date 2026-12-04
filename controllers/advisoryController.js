@@ -189,8 +189,21 @@ export const computeAdvisoriesForCropData = async (crop, farm, field) => {
 
   const activeSoil = field?.soilType || farm?.soilType;
 
+  const normalizeCropName = (name = "") => {
+    const cleaned = name.trim().replace(/[-_]+$/g, "").trim().toLowerCase();
+    const aliases = {
+      tometo: "tomato",
+      tamatar: "tomato",
+      poteto: "potato",
+      aloo: "potato",
+      gehu: "wheat",
+      kapas: "cotton",
+    };
+    return aliases[cleaned] || cleaned;
+  };
+
   // 1. Check if any advisory rules exist in DB specifically for this crop (configured by Admin / Moderator)
-  const cropRegex = new RegExp(`^${crop.cropName.trim()}$`, "i");
+  const cropRegex = new RegExp(`^${normalizeCropName(crop.cropName)}$`, "i");
   const totalCropRules = await AdvisoryRule.countDocuments({
     cropName: cropRegex,
     active: true,
