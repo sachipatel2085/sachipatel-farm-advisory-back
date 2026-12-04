@@ -387,6 +387,10 @@ export const getAllUserAdvisories = async (req, res) => {
       });
     }
 
+    const generalRules = await AdvisoryRule.find({})
+      .sort({ cropName: 1, minDay: 1 })
+      .lean();
+
     res.json({
       stats: {
         totalCrops: crops.length,
@@ -396,6 +400,7 @@ export const getAllUserAdvisories = async (req, res) => {
         goodPractices,
       },
       crops: cropAdvisories,
+      generalRules,
     });
   } catch (error) {
     console.error("getAllUserAdvisories error:", error);

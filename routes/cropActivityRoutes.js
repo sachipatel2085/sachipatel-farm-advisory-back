@@ -7,6 +7,7 @@ import {
   toggleActivityStatus,
   deleteActivity,
   generateStandardSchedule,
+  getGeneralCropTasks,
 } from "../controllers/cropActivityController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
@@ -14,6 +15,7 @@ const router = express.Router();
 
 router.post("/", protect, createActivity);
 router.get("/", protect, getAllUserActivities);
+router.get("/general", protect, getGeneralCropTasks);
 router.get("/crop/:cropId", protect, getCropActivities);
 router.put("/:id", protect, updateActivity);
 router.patch("/:id/toggle", protect, toggleActivityStatus);

@@ -40,7 +40,8 @@ export const createActivity = async (req, res) => {
       cropId,
       title,
       activityType,
-      dueDate,
+      dueDate: rawDueDate,
+      scheduledDate,
       priority,
       notes,
       cost,
@@ -49,6 +50,7 @@ export const createActivity = async (req, res) => {
       dosage,
       targetPests,
     } = req.body;
+    const dueDate = rawDueDate || scheduledDate;
 
     if (!cropId || !title || !dueDate) {
       return res.status(400).json({
@@ -208,6 +210,25 @@ export const getAllUserActivities = async (req, res) => {
     });
   } catch (error) {
     console.error("getAllUserActivities error:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
+/* Get all shared GeneralCropTask calendar & care templates */
+export const getGeneralCropTasks = async (req, res) => {
+  try {
+    await seedDefaultGeneralCropTasks();
+    const { cropName } = req.query;
+    const filter = {};
+    if (cropName && cropName !== "all") {
+      filter.cropName = { $regex: new RegExp(`^${cropName}$`, "i") };
+    }
+    const tasks = await GeneralCropTask.find(filter)
+      .sort({ cropName: 1, dayOffset: 1 })
+      .lean();
+    res.json({ tasks });
+  } catch (error) {
+    console.error("getGeneralCropTasks error:", error);
     res.status(500).json({ message: error.message });
   }
 };
