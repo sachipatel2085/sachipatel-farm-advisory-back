@@ -42,6 +42,74 @@ const safeDelete = (filePath, retries = 5) => {
   });
 };
 
+const VISION_MODELS = [
+  "google/gemini-2.0-flash-001",
+  "openai/gpt-4o-mini",
+  "meta-llama/llama-3.2-11b-vision-instruct:free",
+];
+
+async function runOpenRouterVisionFallback(imagePath, targetCrop, location) {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) return null;
+
+  const imgBase64 = fs.readFileSync(imagePath, { encoding: "base64" });
+  const dataUrl = `data:image/jpeg;base64,${imgBase64}`;
+
+  const prompt = `You are an expert Indian plant pathologist and agronomist.
+Analyze this crop/plant image${targetCrop ? ` (crop: ${targetCrop})` : ""}${location ? ` in ${location}, India` : ""}.
+Respond ONLY with valid JSON (no markdown fences) with these exact keys:
+{
+  "crop": "detected crop name",
+  "disease": "common disease or pest name, or Healthy Plant",
+  "confidence": 85,
+  "category": "Fungal Disease | Bacterial Disease | Viral Disease | Pest Infestation | Nutrient Deficiency | Healthy",
+  "severity": "low | medium | high",
+  "symptoms": ["symptom 1", "symptom 2"],
+  "cause": "brief cause",
+  "chemicalTreatment": "exact CIB&RC recommended pesticide/fungicide with dose per 15L spray pump",
+  "organicSolution": "organic / biological treatment",
+  "prevention": "practical field prevention steps"
+}`;
+
+  for (const model of VISION_MODELS) {
+    try {
+      const resp = await axios.post(
+        "https://openrouter.ai/api/v1/chat/completions",
+        {
+          model,
+          messages: [
+            {
+              role: "user",
+              content: [
+                { type: "text", text: prompt },
+                { type: "image_url", image_url: { url: dataUrl } },
+              ],
+            },
+          ],
+          temperature: 0.2,
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            "Content-Type": "application/json",
+          },
+          timeout: 30000,
+        }
+      );
+
+      const rawText = resp.data?.choices?.[0]?.message?.content || "";
+      const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) continue;
+      const parsed = JSON.parse(jsonMatch[0]);
+      if (!parsed.disease) continue;
+      return parsed;
+    } catch (err) {
+      console.warn(`OpenRouter vision fallback failed (${model}):`, err.message);
+    }
+  }
+  return null;
+}
+
 /**
  * POST /api/ai/detect
  *
@@ -252,10 +320,61 @@ router.post("/detect", upload.single("image"), async (req, res) => {
       });
     }
 
+    // Fallback: OpenRouter Vision AI + MongoDB advisory enrichment when Python service is offline
+    const visionResult = await runOpenRouterVisionFallback(
+      compressedPath,
+      targetCrop,
+      district || location
+    );
+    if (visionResult) {
+      const cleanName = formatDisease(visionResult.disease);
+      const dbAdv =
+        (await findAdvisoryForDisease(visionResult.disease, targetCrop || visionResult.crop)) ||
+        (await findAdvisoryForDisease(cleanName, targetCrop || visionResult.crop));
+
+      const mergedAdv = {
+        name: dbAdv?.name || visionResult.disease,
+        cause: dbAdv?.cause || visionResult.cause || "",
+        symptoms:
+          visionResult.symptoms?.length > 0
+            ? visionResult.symptoms
+            : dbAdv?.symptoms || [],
+        chemicalTreatment:
+          dbAdv?.chemicalTreatment || visionResult.chemicalTreatment || "",
+        organicSolution:
+          dbAdv?.organicSolution || visionResult.organicSolution || "",
+        prevention: dbAdv?.prevention || visionResult.prevention || "",
+        recommendedProducts: dbAdv?.recommendedProducts || [],
+      };
+      const solutionText = formatAdvisoryToSolutionText(mergedAdv);
+      const candidate = {
+        disease: visionResult.disease,
+        displayName: mergedAdv.name,
+        confidence: Number(visionResult.confidence) || 82,
+        category: visionResult.category || dbAdv?.category || "Plant Diagnosis",
+        severity: visionResult.severity || dbAdv?.severity || "medium",
+        symptoms: mergedAdv.symptoms,
+        advisory: mergedAdv,
+        solution: solutionText,
+      };
+
+      return res.json({
+        disease: mergedAdv.name,
+        rawDisease: visionResult.disease,
+        confidence: candidate.confidence,
+        targetCrop: targetCrop || visionResult.crop || null,
+        probable_diseases: [candidate],
+        top_predictions: [candidate],
+        solution: solutionText,
+        advisory: mergedAdv,
+        source: "openrouter_vision_fallback",
+      });
+    }
+
     // If neither service worked, return an informative error
     return res.status(503).json({
       error: "AI diagnostic service is currently unavailable",
-      details: "Neither the v2 pipeline nor the legacy CNN could be reached. Please ensure the Python service is running.",
+      details: "Neither the v2 pipeline, legacy CNN, nor Vision AI fallback could be reached. Please check PY_API_URL or OPENROUTER_API_KEY on the server.",
     });
 
   } catch (err) {
